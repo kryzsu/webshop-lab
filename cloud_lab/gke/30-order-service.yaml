@@ -1,0 +1,60 @@
+# order-service on GKE: Deployment (with probes) + Service. Apply with:  envsubst < gke/30-order-service.yaml | kubectl apply -f -
+# ${REGISTRY} is replaced by envsubst, e.g. europe-west3-docker.pkg.dev/my-project/webshop
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+  labels: { app: order-service, app.kubernetes.io/part-of: webshop }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: order-service }
+  template:
+    metadata:
+      labels: { app: order-service }
+    spec:
+      containers:
+        - name: order-service
+          image: ${REGISTRY}/order-service:1.0
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - secretRef: { name: webshop-db }
+          env:
+            - name: DB_HOST
+              value: postgres
+            - name: CATALOG_URL
+              value: http://catalog-service:8080
+            - name: INVENTORY_URL
+              value: http://inventory-service:8080
+            - name: FRAUD_CHECK_ROUNDS
+              value: "200000"
+          resources:
+            # GKE Autopilot bills by request and sets limits = requests
+            requests: { cpu: 250m, memory: 512Mi }
+          startupProbe:                        # up to 60 s to start before liveness takes over
+            httpGet: { path: /health/live, port: 8080 }
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /health/live, port: 8080 }
+            periodSeconds: 10
+            timeoutSeconds: 5                  # default 1 s is too short for a Pod under heavy load
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: /health/ready, port: 8080 }
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-service
+  labels: { app.kubernetes.io/part-of: webshop }
+spec:
+  type: LoadBalancer        # public IP address from Google Cloud
+  selector: { app: order-service }
+  ports:
+    - port: 8080
+      targetPort: 8080

@@ -1,0 +1,56 @@
+# The whole webshop on one machine: one PostgreSQL server and three services.
+# Start:  docker compose up --build        Stop:  docker compose down   (add -v to delete the database too)
+services:
+  postgres:
+    # The same OpenShift-ready image is used locally, on OpenShift and on GKE.
+    image: quay.io/sclorg/postgresql-16-c9s
+    environment:
+      POSTGRESQL_DATABASE: webshop
+      POSTGRESQL_USER: webshop
+      POSTGRESQL_PASSWORD: webshop
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/pgsql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "webshop", "-d", "webshop"]
+      interval: 5s
+      retries: 10
+
+  catalog-service:
+    build: ./catalog-service
+    image: webshop/catalog-service:1.0
+    environment: &db
+      DB_HOST: postgres
+      DB_NAME: webshop
+      DB_USER: webshop
+      DB_PASSWORD: webshop
+    ports:
+      - "8081:8080"
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  inventory-service:
+    build: ./inventory-service
+    image: webshop/inventory-service:1.0
+    environment: *db
+    ports:
+      - "8082:8080"
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  order-service:
+    build: ./order-service
+    image: webshop/order-service:1.0
+    environment:
+      <<: *db
+      CATALOG_URL: http://catalog-service:8080
+      INVENTORY_URL: http://inventory-service:8080
+      FRAUD_CHECK_ROUNDS: "100000"
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  pgdata:

@@ -1,0 +1,35 @@
+# Automatic horizontal scaling of order-service by CPU usage.
+# Utilization is measured against the CPU *request* of the container (200m): 60% means about 120 millicores per Pod.
+# The behavior section slows scaling down to one Pod per step, so that every step is easy to follow during the lab.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: order-service
+  labels: { app.kubernetes.io/part-of: webshop }
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: order-service
+  minReplicas: 1
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0     # react at once ...
+      policies:
+        - type: Pods
+          value: 1                      # ... but add at most one Pod
+          periodSeconds: 30             # every 30 seconds
+    scaleDown:
+      stabilizationWindowSeconds: 60    # default is 300 s; shortened for the lab
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 30

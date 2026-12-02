@@ -1,0 +1,54 @@
+# catalog-service on GKE: Deployment (with probes) + Service. Apply with:  envsubst < gke/10-catalog-service.yaml | kubectl apply -f -
+# ${REGISTRY} is replaced by envsubst, e.g. europe-west3-docker.pkg.dev/my-project/webshop
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-service
+  labels: { app: catalog-service, app.kubernetes.io/part-of: webshop }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: catalog-service }
+  template:
+    metadata:
+      labels: { app: catalog-service }
+    spec:
+      containers:
+        - name: catalog-service
+          image: ${REGISTRY}/catalog-service:1.0
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - secretRef: { name: webshop-db }
+          env:
+            - name: DB_HOST
+              value: postgres
+          resources:
+            # GKE Autopilot bills by request and sets limits = requests
+            requests: { cpu: 250m, memory: 512Mi }
+          startupProbe:                        # up to 60 s to start before liveness takes over
+            httpGet: { path: /health/live, port: 8080 }
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /health/live, port: 8080 }
+            periodSeconds: 10
+            timeoutSeconds: 5                  # default 1 s is too short for a Pod under heavy load
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: /health/ready, port: 8080 }
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog-service
+  labels: { app.kubernetes.io/part-of: webshop }
+spec:
+  type: ClusterIP
+  selector: { app: catalog-service }
+  ports:
+    - port: 8080
+      targetPort: 8080

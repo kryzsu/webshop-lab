@@ -1,0 +1,105 @@
+2026-12-02 21:26:38,019 INFO o.a.j.u.JMeterUtils: Setting Locale to en_EN
+2026-12-02 21:26:38,029 INFO o.a.j.JMeter: Loading user properties from: /opt/homebrew/Cellar/jmeter/5.6.3/libexec/bin/user.properties
+2026-12-02 21:26:38,030 INFO o.a.j.JMeter: Loading system properties from: /opt/homebrew/Cellar/jmeter/5.6.3/libexec/bin/system.properties
+2026-12-02 21:26:38,030 INFO o.a.j.JMeter: Setting JMeter property: threads=16
+2026-12-02 21:26:38,030 INFO o.a.j.JMeter: Setting JMeter property: rampup=2
+2026-12-02 21:26:38,030 INFO o.a.j.JMeter: Setting JMeter property: duration=20
+2026-12-02 21:26:38,033 INFO o.a.j.JMeter: Copyright (c) 1998-2024 The Apache Software Foundation
+2026-12-02 21:26:38,033 INFO o.a.j.JMeter: Version 5.6.3
+2026-12-02 21:26:38,033 INFO o.a.j.JMeter: java.version=21.0.6
+2026-12-02 21:26:38,033 INFO o.a.j.JMeter: java.vm.name=OpenJDK 64-Bit Server VM
+2026-12-02 21:26:38,033 INFO o.a.j.JMeter: os.name=Mac OS X
+2026-12-02 21:26:38,033 INFO o.a.j.JMeter: os.arch=aarch64
+2026-12-02 21:26:38,033 INFO o.a.j.JMeter: os.version=26.6.2
+2026-12-02 21:26:38,033 INFO o.a.j.JMeter: file.encoding=UTF-8
+2026-12-02 21:26:38,033 INFO o.a.j.JMeter: java.awt.headless=true
+2026-12-02 21:26:38,033 INFO o.a.j.JMeter: Max memory     =1073741824
+2026-12-02 21:26:38,033 INFO o.a.j.JMeter: Available Processors =8
+2026-12-02 21:26:38,038 INFO o.a.j.JMeter: Default Locale=English (EN)
+2026-12-02 21:26:38,038 INFO o.a.j.JMeter: JMeter  Locale=English (EN)
+2026-12-02 21:26:38,038 INFO o.a.j.JMeter: JMeterHome=/opt/homebrew/Cellar/jmeter/5.6.3/libexec
+2026-12-02 21:26:38,038 INFO o.a.j.JMeter: user.dir  =/Users/zoltankrizsan/devel/java/osztott-jegyzet/distributed-systems/cloud_lab
+2026-12-02 21:26:38,038 INFO o.a.j.JMeter: PWD       =/Users/zoltankrizsan/devel/java/osztott-jegyzet/distributed-systems/cloud_lab
+2026-12-02 21:26:38,040 INFO o.a.j.JMeter: IP: 127.0.0.1 Name: Zoltans-MacBook-Pro-2.local FullName: localhost
+2026-12-02 21:26:38,048 INFO o.a.j.s.FileServer: Default base='/Users/zoltankrizsan/devel/java/osztott-jegyzet/distributed-systems/cloud_lab'
+2026-12-02 21:26:38,049 INFO o.a.j.s.FileServer: Set new base='/Users/zoltankrizsan/devel/java/osztott-jegyzet/distributed-systems/cloud_lab/jmeter'
+2026-12-02 21:26:38,131 INFO o.a.j.s.SaveService: Testplan (JMX) version: 2.2. Testlog (JTL) version: 2.2
+2026-12-02 21:26:38,154 INFO o.a.j.s.SaveService: Using SaveService properties version 5.0
+2026-12-02 21:26:38,155 INFO o.a.j.s.SaveService: Using SaveService properties file encoding UTF-8
+2026-12-02 21:26:38,157 INFO o.a.j.s.SaveService: Loading file: jmeter/order-load.jmx
+2026-12-02 21:26:38,193 INFO o.a.j.p.h.s.HTTPSamplerBase: Parser for text/html is org.apache.jmeter.protocol.http.parser.LagartoBasedHtmlParser
+2026-12-02 21:26:38,193 INFO o.a.j.p.h.s.HTTPSamplerBase: Parser for application/xhtml+xml is org.apache.jmeter.protocol.http.parser.LagartoBasedHtmlParser
+2026-12-02 21:26:38,193 INFO o.a.j.p.h.s.HTTPSamplerBase: Parser for application/xml is org.apache.jmeter.protocol.http.parser.LagartoBasedHtmlParser
+2026-12-02 21:26:38,193 INFO o.a.j.p.h.s.HTTPSamplerBase: Parser for text/xml is org.apache.jmeter.protocol.http.parser.LagartoBasedHtmlParser
+2026-12-02 21:26:38,193 INFO o.a.j.p.h.s.HTTPSamplerBase: Parser for text/vnd.wap.wml is org.apache.jmeter.protocol.http.parser.RegexpHTMLParser
+2026-12-02 21:26:38,193 INFO o.a.j.p.h.s.HTTPSamplerBase: Parser for text/css is org.apache.jmeter.protocol.http.parser.CssParser
+2026-12-02 21:26:38,208 INFO o.a.j.JMeter: Creating summariser <summary>
+2026-12-02 21:26:38,214 INFO o.a.j.e.StandardJMeterEngine: Running the test!
+2026-12-02 21:26:38,214 INFO o.a.j.s.SampleEvent: List of sample_variables: []
+2026-12-02 21:26:38,214 INFO o.a.j.s.SampleEvent: List of sample_variables: []
+2026-12-02 21:26:38,216 INFO o.a.j.e.u.CompoundVariable: Note: Function class names must contain the string: '.functions.'
+2026-12-02 21:26:38,216 INFO o.a.j.e.u.CompoundVariable: Note: Function class names must not contain the string: '.gui.'
+2026-12-02 21:26:38,243 INFO o.a.j.r.ClassFinder: Will scan jar /opt/homebrew/Cellar/jmeter/5.6.3/libexec/lib/ext/jmeter-plugins-manager-1.9.jar with filter ExtendsClassFilter [parents=[interface org.apache.jmeter.functions.Function], inner=false, contains=null, notContains=null]. Consider exposing JMeter plugins via META-INF/services, and add JMeter-Skip-Class-Scanning=true manifest attribute so JMeter can skip classfile scanning
+2026-12-02 21:26:38,290 INFO o.a.j.JMeter: Running test (1796243198290)
+2026-12-02 21:26:38,299 INFO o.a.j.e.StandardJMeterEngine: Starting ThreadGroup: 1 : Customers
+2026-12-02 21:26:38,299 INFO o.a.j.e.StandardJMeterEngine: Starting 16 threads for group Customers.
+2026-12-02 21:26:38,299 INFO o.a.j.e.StandardJMeterEngine: Thread will continue on error
+2026-12-02 21:26:38,299 INFO o.a.j.t.ThreadGroup: Starting thread group... number=1 threads=16 ramp-up=2 delayedStart=false
+2026-12-02 21:26:38,302 INFO o.a.j.t.JMeterThread: Thread started: Customers 1-1
+2026-12-02 21:26:38,305 INFO o.a.j.t.ThreadGroup: Started thread group number 1
+2026-12-02 21:26:38,305 INFO o.a.j.e.StandardJMeterEngine: All thread groups have been started
+2026-12-02 21:26:38,311 INFO o.a.j.p.h.s.HTTPHCAbstractImpl: Local host = Zoltans-MacBook-Pro-2.local
+2026-12-02 21:26:38,313 INFO o.a.j.p.h.s.HTTPHC4Impl: HTTP request retry count = 0
+2026-12-02 21:26:38,314 INFO o.a.j.s.SampleResult: Note: Sample TimeStamps are START times
+2026-12-02 21:26:38,314 INFO o.a.j.s.SampleResult: sampleresult.default.encoding is set to UTF-8
+2026-12-02 21:26:38,314 INFO o.a.j.s.SampleResult: sampleresult.useNanoTime=true
+2026-12-02 21:26:38,314 INFO o.a.j.s.SampleResult: sampleresult.nanoThreadSleep=5000
+2026-12-02 21:26:38,430 INFO o.a.j.t.JMeterThread: Thread started: Customers 1-2
+2026-12-02 21:26:38,556 INFO o.a.j.t.JMeterThread: Thread started: Customers 1-3
+2026-12-02 21:26:38,676 INFO o.a.j.t.JMeterThread: Thread started: Customers 1-4
+2026-12-02 21:26:38,802 INFO o.a.j.t.JMeterThread: Thread started: Customers 1-5
+2026-12-02 21:26:38,930 INFO o.a.j.t.JMeterThread: Thread started: Customers 1-6
+2026-12-02 21:26:39,050 INFO o.a.j.t.JMeterThread: Thread started: Customers 1-7
+2026-12-02 21:26:39,175 INFO o.a.j.t.JMeterThread: Thread started: Customers 1-8
+2026-12-02 21:26:39,305 INFO o.a.j.t.JMeterThread: Thread started: Customers 1-9
+2026-12-02 21:26:39,427 INFO o.a.j.t.JMeterThread: Thread started: Customers 1-10
+2026-12-02 21:26:39,554 INFO o.a.j.t.JMeterThread: Thread started: Customers 1-11
+2026-12-02 21:26:39,679 INFO o.a.j.t.JMeterThread: Thread started: Customers 1-12
+2026-12-02 21:26:39,806 INFO o.a.j.t.JMeterThread: Thread started: Customers 1-13
+2026-12-02 21:26:39,926 INFO o.a.j.t.JMeterThread: Thread started: Customers 1-14
+2026-12-02 21:26:40,051 INFO o.a.j.t.JMeterThread: Thread started: Customers 1-15
+2026-12-02 21:26:40,177 INFO o.a.j.t.JMeterThread: Thread started: Customers 1-16
+2026-12-02 21:26:58,366 INFO o.a.j.t.JMeterThread: Stopping because end time detected by thread: Customers 1-9
+2026-12-02 21:26:58,367 INFO o.a.j.t.JMeterThread: Thread finished: Customers 1-9
+2026-12-02 21:26:58,399 INFO o.a.j.t.JMeterThread: Stopping because end time detected by thread: Customers 1-11
+2026-12-02 21:26:58,399 INFO o.a.j.t.JMeterThread: Thread finished: Customers 1-11
+2026-12-02 21:26:58,400 INFO o.a.j.t.JMeterThread: Stopping because end time detected by thread: Customers 1-8
+2026-12-02 21:26:58,401 INFO o.a.j.t.JMeterThread: Thread finished: Customers 1-8
+2026-12-02 21:26:58,436 INFO o.a.j.t.JMeterThread: Stopping because end time detected by thread: Customers 1-15
+2026-12-02 21:26:58,436 INFO o.a.j.t.JMeterThread: Thread finished: Customers 1-15
+2026-12-02 21:26:58,442 INFO o.a.j.t.JMeterThread: Stopping because end time detected by thread: Customers 1-13
+2026-12-02 21:26:58,443 INFO o.a.j.t.JMeterThread: Thread finished: Customers 1-13
+2026-12-02 21:26:58,454 INFO o.a.j.t.JMeterThread: Stopping because end time detected by thread: Customers 1-10
+2026-12-02 21:26:58,454 INFO o.a.j.t.JMeterThread: Thread finished: Customers 1-10
+2026-12-02 21:26:58,460 INFO o.a.j.t.JMeterThread: Stopping because end time detected by thread: Customers 1-7
+2026-12-02 21:26:58,460 INFO o.a.j.t.JMeterThread: Thread finished: Customers 1-7
+2026-12-02 21:26:58,538 INFO o.a.j.t.JMeterThread: Stopping because end time detected by thread: Customers 1-6
+2026-12-02 21:26:58,538 INFO o.a.j.t.JMeterThread: Thread finished: Customers 1-6
+2026-12-02 21:26:58,613 INFO o.a.j.t.JMeterThread: Stopping because end time detected by thread: Customers 1-2
+2026-12-02 21:26:58,613 INFO o.a.j.t.JMeterThread: Thread finished: Customers 1-2
+2026-12-02 21:26:58,661 INFO o.a.j.t.JMeterThread: Stopping because end time detected by thread: Customers 1-4
+2026-12-02 21:26:58,662 INFO o.a.j.t.JMeterThread: Thread finished: Customers 1-4
+2026-12-02 21:26:58,662 INFO o.a.j.t.JMeterThread: Stopping because end time detected by thread: Customers 1-1
+2026-12-02 21:26:58,662 INFO o.a.j.t.JMeterThread: Thread finished: Customers 1-1
+2026-12-02 21:26:58,666 INFO o.a.j.t.JMeterThread: Stopping because end time detected by thread: Customers 1-16
+2026-12-02 21:26:58,666 INFO o.a.j.t.JMeterThread: Thread finished: Customers 1-16
+2026-12-02 21:26:58,667 INFO o.a.j.t.JMeterThread: Stopping because end time detected by thread: Customers 1-5
+2026-12-02 21:26:58,667 INFO o.a.j.t.JMeterThread: Thread finished: Customers 1-5
+2026-12-02 21:26:58,667 INFO o.a.j.t.JMeterThread: Stopping because end time detected by thread: Customers 1-12
+2026-12-02 21:26:58,667 INFO o.a.j.t.JMeterThread: Thread finished: Customers 1-12
+2026-12-02 21:26:58,668 INFO o.a.j.t.JMeterThread: Stopping because end time detected by thread: Customers 1-3
+2026-12-02 21:26:58,668 INFO o.a.j.t.JMeterThread: Thread finished: Customers 1-3
+2026-12-02 21:26:58,670 INFO o.a.j.t.JMeterThread: Stopping because end time detected by thread: Customers 1-14
+2026-12-02 21:26:58,670 INFO o.a.j.t.JMeterThread: Thread finished: Customers 1-14
+2026-12-02 21:26:58,670 INFO o.a.j.e.StandardJMeterEngine: Notifying test listeners of end of test
+2026-12-02 21:26:58,671 INFO o.a.j.r.Summariser: summary =    596 in 00:00:20 =   29.2/s Avg:   517 Min:    58 Max:   778 Err:     0 (0.00%)

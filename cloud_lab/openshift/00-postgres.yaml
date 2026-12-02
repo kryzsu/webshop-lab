@@ -1,0 +1,85 @@
+# One PostgreSQL server for the lab. Every service owns its own SCHEMA in it (catalog, inventory, ordering) and creates it
+# itself at startup. (In production every service would get its own database server and credentials, see the book.)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: webshop-db
+  labels: { app.kubernetes.io/part-of: webshop }
+type: Opaque
+stringData:
+  DB_NAME: webshop
+  DB_USER: webshop
+  DB_PASSWORD: change-me-123
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-data
+  labels: { app.kubernetes.io/part-of: webshop }
+spec:
+  accessModes: [ ReadWriteOnce ]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  labels:
+    app: postgres
+    app.kubernetes.io/part-of: webshop
+    app.openshift.io/runtime: postgresql      # icon in the Topology view
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate                            # never two database Pods on the same volume
+  selector:
+    matchLabels: { app: postgres }
+  template:
+    metadata:
+      labels: { app: postgres }
+    spec:
+      containers:
+        - name: postgres
+          # Red Hat's community PostgreSQL image: runs with the random UID OpenShift assigns
+          image: quay.io/sclorg/postgresql-16-c9s
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRESQL_DATABASE
+              valueFrom: { secretKeyRef: { name: webshop-db, key: DB_NAME } }
+            - name: POSTGRESQL_USER
+              valueFrom: { secretKeyRef: { name: webshop-db, key: DB_USER } }
+            - name: POSTGRESQL_PASSWORD
+              valueFrom: { secretKeyRef: { name: webshop-db, key: DB_PASSWORD } }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits:   { cpu: "1",  memory: 512Mi }
+          readinessProbe:
+            exec:
+              command: [ /usr/libexec/check-container ]
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: [ /usr/libexec/check-container, --live ]
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/pgsql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: postgres-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  labels: { app.kubernetes.io/part-of: webshop }
+spec:
+  selector: { app: postgres }
+  ports:
+    - port: 5432
+      targetPort: 5432

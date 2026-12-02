@@ -1,0 +1,70 @@
+# order-service: Deployment + Service + Route.
+# The image comes from the ImageStream built in the cluster ("oc start-build order-service"). The short name
+# "order-service:latest" resolves to it because image lookup is enabled on the ImageStream ("oc set image-lookup order-service").
+# No probes yet: they are added in step 6 of the tutorial with "oc set probe".
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+  labels:
+    app: order-service
+    app.kubernetes.io/part-of: webshop
+    app.openshift.io/runtime: python
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: order-service }
+  template:
+    metadata:
+      labels: { app: order-service }
+    spec:
+      containers:
+        - name: order-service
+          image: order-service:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - secretRef: { name: webshop-db }    # DB_NAME, DB_USER, DB_PASSWORD
+          env:
+            - name: DB_HOST
+              value: postgres                    # the Service name is the host name
+            - name: CATALOG_URL
+              value: http://catalog-service:8080
+            - name: INVENTORY_URL
+              value: http://inventory-service:8080
+            - name: FRAUD_CHECK_ROUNDS             # the fake CPU-heavy work per order
+              value: "200000"
+          resources:
+            requests: { cpu: 200m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-service
+  labels: { app.kubernetes.io/part-of: webshop }
+spec:
+  selector: { app: order-service }
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: order-service
+  labels: { app.kubernetes.io/part-of: webshop }
+  annotations:
+    # spread every request over the replicas (no sticky session cookie), so that scaling out is visible
+    haproxy.router.openshift.io/disable_cookies: "true"
+    haproxy.router.openshift.io/balance: roundrobin
+spec:
+  to:
+    kind: Service
+    name: order-service
+  port:
+    targetPort: 8080
+  tls:
+    termination: edge                            # https://<route host>, certificate provided by the cluster
+    insecureEdgeTerminationPolicy: Redirect
