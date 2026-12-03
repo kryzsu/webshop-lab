@@ -271,4 +271,190 @@ Topology → right click `order-service` → **Add HorizontalPodAutoscaler**.
 
 1. **Form view:** **Name** `order-service`, **Minimum Pods** `1`, **Maximum Pods** `5`, **CPU Utilization** `60` %.
 2. Switch to **YAML view** and add the `behavior` section at the end of `spec` (same indentation as `metrics`). It
-   slows the scaling
+   slows the scaling down so that every step can be followed:
+
+```yaml
+     behavior:
+       scaleUp:
+         stabilizationWindowSeconds: 0
+         policies:
+           - type: Pods
+             value: 1
+             periodSeconds: 30
+       scaleDown:
+         stabilizationWindowSeconds: 60
+         policies:
+           - type: Pods
+             value: 1
+             periodSeconds: 30
+```
+
+3. **Save**.
+
+What it means:
+
+* **target:** keep the average CPU usage of the Pods at **60 % of their request** (60 % of 200m = 120 millicores),
+* the HPA computes `desired = ceil(current replicas × current usage / target)` and stays between 1 and 5,
+* `behavior`: add at most **1 Pod every 30 s**; remove Pods only after the load has been low for **60 s**, then 1 Pod
+  every 30 s (the default waiting time before scaling down is 5 minutes).
+
+### 7.3 Prepare the views
+
+Open these in separate browser tabs:
+
+1. **Topology**, `order-service` selected: the ring shows the number of Pods.
+2. **Administrator** → **Workloads** → **HorizontalPodAutoscalers** → `order-service`: current and desired replicas,
+   current CPU utilisation, and the conditions/events of the HPA.
+3. **Observe** → **Dashboard** (Developer perspective), or Administrator → **Observe** → **Dashboards** →
+   *Kubernetes / Compute Resources / Namespace (Pods)*: CPU usage per Pod.
+4. order-service Deployment → **Pods** tab.
+
+### 7.4 Load: JMeter in GUI mode
+
+1. Start JMeter (`jmeter` from a terminal, or `bin/jmeter.bat` on Windows) and **File** → **Open** →
+   `cloud_lab/jmeter/order-load.jmx`.
+2. Click **HTTP Request Defaults** in the tree and overwrite the property expressions with real values:
+   * **Protocol:** `https`
+   * **Server Name or IP:** the host of the order-service Route, without `https://` and without a path, e.g.
+     `order-service-<username>-dev.apps.sandbox-xx.xxxx.p1.openshiftapps.com`
+   * **Port Number:** `443`
+3. Click **Customers** (the Thread Group): **Number of Threads** `20`, **Ramp-up period** `60`, **Duration** `600`.
+4. Optional, for an HTML report later: click **Summary Report** and enter a file name, e.g. `openshift-run.jtl`, in
+   **Write results to file**.
+5. Press the green **Start** button. Watch **Summary Report** (throughput, average response time, error %) and
+   **Response time graph**.
+
+> JMeter's GUI is fine for 20 users. For real load tests JMeter is run without the GUI, as in the command-line version
+> of this lab.
+
+What you should see (the numbers depend on the cluster):
+
+| Time | What happens |
+| --- | --- |
+| 0–1 min | load ramps up; order-service CPU climbs to its 500m limit (≈ 250 % of the request); response times grow |
+| from ~1 min | the HPA page shows e.g. `248 % / 60 %`; a new Pod is added every 30 s: 2, 3, 4, 5 (watch the ring) |
+| each new Pod | starts, becomes **ready** (startup and readiness probes!), only then gets traffic; throughput rises, response time falls |
+| 5 replicas | `maxReplicas` reached; the HPA cannot do more (`ScalingLimited` condition on the HPA page) |
+| after the test (press the red **Stop**) | CPU falls to ~0; after 60 s one Pod is removed every 30 s, back to 1 |
+
+During the run press **orders per pod** on the order-service `/ui` page: every replica places orders.
+
+### 7.5 Evaluate
+
+* The **Events** of the HPA: `New size: 3; reason: cpu resource utilization (percentage of request) above target`.
+* If you saved the results to a file: **Tools** → **Generate HTML report**, select the `.jtl` file and an empty output
+  folder, **Generate report**, then open `index.html` → **Charts** → *Response Times Over Time* and
+  *Transactions Per Second*: response times fall and the throughput rises in steps, one step per new Pod.
+
+**Question 5.** Why can the CPU utilisation on the HPA page go above 100 %? (Hint: utilisation is measured against the
+*request*; the container may use up to its *limit*.)
+**Question 6.** Why does the HPA wait before removing Pods, but not before adding them?
+**Question 7.** Can the database be scaled the same way? Why not?
+
+### 7.6 Exercises
+
+1. Run JMeter with 5 and then with 40 threads. How many replicas does the HPA settle on?
+2. Change the target to 30 % (HPA page → **Actions** → **Edit HorizontalPodAutoscaler**) and repeat.
+3. Add an HPA to catalog-service as well. Does it ever scale? Why not?
+4. Set `FRAUD_CHECK_ROUNDS` to `50000` in order-service's Environment. What happens to the throughput of one Pod and to
+   the scaling?
+5. While the test runs at 5 replicas, delete one order-service Pod. What do JMeter and the HPA see?
+
+> **If Pods stay `Pending`:** the Pod's **Events** probably say `exceeded quota`. The sandbox limits the total CPU and
+> memory of your project (**Administrator** → **Administration** → **ResourceQuotas**). Lower the maximum Pods or the
+> resource limits.
+
+---
+
+## Step 8: clean up
+
+1. **Topology** → right click the **webshop** application group (the dashed box around the components) →
+   **Delete application** → type `webshop` → **Delete**. This deletes the Deployments, Services, Routes, BuildConfigs
+   and ImageStreams of the group.
+2. Check **Administrator** → **Storage** → **PersistentVolumeClaims** (`postgres-data`), **Workloads** → **Secrets**
+   (`webshop-db`) and **HorizontalPodAutoscalers**, and delete what is left (**⋮** → **Delete**).
+
+---
+
+## Troubleshooting
+
+The most common problems of this lab, with the message you see and the fix.
+
+### Import from Git: `dockerfilePath must be a relative path within your source location`
+
+The folder path was typed into **Dockerfile path** instead of **Context dir**. The two fields are separate:
+
+| Field | Where | Value |
+| --- | --- | --- |
+| **Context dir** | **Show advanced Git options**, under the Git Repo URL | `/cloud_lab/app/catalog-service` |
+| **Dockerfile path** | appears after selecting the **Dockerfile** strategy | `Dockerfile` (file name only, relative to Context dir) |
+
+The console re-detects the import strategy whenever the URL or the Context dir changes, and this can reset fields you
+already filled in. Fill in the form in this order: Git Repo URL → Context dir → wait until the box says
+**Dockerfile detected** (not *Builder Image detected*) → check Dockerfile path → the rest. Before **Create**, open the
+advanced Git options once more and check that Context dir is still set.
+
+### Build fails: `COPY requirements.txt .` … `no such file or directory`
+
+The Dockerfile was found, but the build ran from the **repository root**, so the Context dir was not saved. No need to
+re-import: **Builds** → **BuildConfigs** → the service → **YAML** tab, set
+
+```yaml
+  source:
+    type: Git
+    git:
+      uri: https://github.com/<you>/webshop-lab.git
+    contextDir: cloud_lab/app/catalog-service
+  strategy:
+    type: Docker
+    dockerStrategy:
+      dockerfilePath: Dockerfile
+```
+
+then **Save** and **Actions** → **Start build**.
+
+### Service log: `password authentication failed for user "webshop"`
+
+The service reaches the database (`DB_HOST` is right) but the Secret `webshop-db` is not attached. Without
+`DB_PASSWORD` the code falls back to its local default `webshop`, while the database was created with the password of
+the Secret. Fix: Deployment → **Environment** → **All values from existing ConfigMaps or Secrets (envFrom)** → add
+**webshop-db** → **Save**. Do it for all three services.
+
+If it still fails: the PostgreSQL image sets the password only when it initialises an **empty** volume. If the Secret
+was changed after the first start, change it back, or delete the `postgres` Deployment **and** the `postgres-data` PVC
+and import `00-postgres.yaml` again (all data is lost).
+
+### `504 Gateway Time-out` on a request
+
+The OpenShift router waits **30 seconds** for an answer. A request that computes longer, e.g. `/fraud-check` with
+`rounds=200000000` instead of `200000`, is cut off by the router (the Pod may keep computing). Keep the rounds at the
+lab value; one call should take well under a second.
+
+### The HPA does not add Pods
+
+* **Administrator** → **Workloads** → **HorizontalPodAutoscalers** is **empty**: the HPA was never created. A CPU peak
+  in the metrics does not scale anything by itself. Create it as in step 7.2, or import `openshift/40-order-service-hpa.yaml`.
+* The HPA shows `<unknown> / 60%`: order-service has **no CPU request**, so the utilisation cannot be computed.
+  Set the resource limits of step 2 (request 200m, limit 500m). Hint: if the CPU chart of the Pod goes above `0.5`,
+  the limit of 500m is not set.
+* Only one long request is running: the HPA scales out for **many concurrent** requests. One request runs on one thread
+  of one Pod and cannot be split. Use JMeter (step 7.4) with 20 users.
+
+---
+
+## Summary
+
+| Concept | Where you met it in the console |
+| --- | --- |
+| Import YAML | step 1 |
+| Import from Git: BuildConfig, Build, ImageStream, Deployment, Service, Route | steps 2, 3 |
+| Environment variables, Secret as `envFrom` | steps 2, 3 |
+| Service names as host names (service discovery) | step 3 |
+| Pod logs, Pod terminal, Events | steps 1, 4, 6 |
+| Add Health Checks: liveness, readiness, startup probe | step 6 |
+| rolling update without downtime | step 6, experiment C |
+| resource requests and limits | steps 2, 7 |
+| HorizontalPodAutoscaler | step 7 |
+| typical errors and their fixes | Troubleshooting |
+
+The same lab with `oc`: [lab2-openshift.md](lab2-openshift.md). Next: [Lab 3 (web console version)](lab3-gke-ui.md).
