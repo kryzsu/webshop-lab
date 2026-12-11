@@ -1,0 +1,68 @@
+# producer-notifier (Lab 4): a Kafka consumer, Deployment + Service + Route.
+# The image comes from the ImageStream built in the cluster ("oc start-build producer-notifier").
+# The Service and the Route are only for the lab helpers (status page, crash switch): the service itself gets its work
+# from Kafka and serves no business requests.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: producer-notifier
+  labels:
+    app: producer-notifier
+    app.kubernetes.io/part-of: webshop
+    app.openshift.io/runtime: python
+  annotations:
+    app.openshift.io/connects-to: '[{"apiVersion":"apps/v1","kind":"Deployment","name":"kafka"}]'   # arrow in Topology
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: producer-notifier }
+  template:
+    metadata:
+      labels: { app: producer-notifier }
+    spec:
+      containers:
+        - name: producer-notifier
+          image: producer-notifier:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          env:
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092                  # the Service name is the host name
+            - name: DELIVERY_GUARANTEE           # at-most-once | at-least-once | auto
+              value: at-least-once
+            - name: EMAIL_SECONDS                # sending one email takes this long
+              value: "3"
+          resources:
+            requests: { cpu: 50m,  memory: 64Mi }
+            limits:   { cpu: 200m, memory: 128Mi }
+          livenessProbe:
+            httpGet: { path: /health/live, port: 8080 }
+            periodSeconds: 10
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: producer-notifier
+  labels: { app.kubernetes.io/part-of: webshop }
+spec:
+  selector: { app: producer-notifier }
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: producer-notifier
+  labels: { app.kubernetes.io/part-of: webshop }
+spec:
+  to:
+    kind: Service
+    name: producer-notifier
+  port:
+    targetPort: 8080
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

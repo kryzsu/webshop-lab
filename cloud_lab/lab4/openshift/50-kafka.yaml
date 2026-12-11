@@ -1,0 +1,123 @@
+# Lab 4: a single Kafka broker for the lab, in KRaft mode (no ZooKeeper: the same process is broker and controller).
+# In production Kafka on OpenShift is run by an operator (Strimzi / Red Hat "Streams for Apache Kafka"): 3+ brokers,
+# replicated topics, rolling upgrades. The sandbox does not allow installing operators, so here it is a plain Deployment.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kafka-config
+  labels: { app.kubernetes.io/part-of: webshop }
+data:
+  server.properties: |
+    # KRaft: this one node is both the broker and the (only) controller of the cluster metadata
+    process.roles=broker,controller
+    node.id=1
+    controller.quorum.voters=1@localhost:9093
+    controller.listener.names=CONTROLLER
+    listeners=PLAINTEXT://:9092,CONTROLLER://localhost:9093
+    # the address the clients are told to use: the name of the Service below
+    advertised.listeners=PLAINTEXT://kafka:9092
+    listener.security.protocol.map=PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+    inter.broker.listener.name=PLAINTEXT
+    # a subdirectory: a fresh volume may contain "lost+found", which Kafka would take for a broken partition
+    log.dirs=/var/lib/kafka/data/kafka-log
+    # one broker, so every topic (also the internal ones) can have only one replica
+    num.partitions=3
+    default.replication.factor=1
+    offsets.topic.replication.factor=1
+    transaction.state.log.replication.factor=1
+    transaction.state.log.min.isr=1
+    # topics are created by us, on purpose (a typo in a topic name must not create a new topic)
+    auto.create.topics.enable=false
+    # a new consumer group starts at once (the default 3 s wait is for groups with many members starting together)
+    group.initial.rebalance.delay.ms=0
+  log4j.properties: |
+    log4j.rootLogger=INFO, stdout
+    log4j.appender.stdout=org.apache.log4j.ConsoleAppender
+    log4j.appender.stdout.layout=org.apache.log4j.PatternLayout
+    log4j.appender.stdout.layout.ConversionPattern=[%d] %p %m (%c)%n
+    log4j.logger.kafka.controller=WARN
+    log4j.logger.state.change.logger=WARN
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: kafka-data
+  labels: { app.kubernetes.io/part-of: webshop }
+spec:
+  accessModes: [ ReadWriteOnce ]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka
+  labels:
+    app: kafka
+    app.kubernetes.io/part-of: webshop
+    app.openshift.io/runtime: amq                # icon in the Topology view
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate                               # never two brokers on the same volume
+  selector:
+    matchLabels: { app: kafka }
+  template:
+    metadata:
+      labels: { app: kafka }
+    spec:
+      containers:
+        - name: kafka
+          # The Apache Kafka distribution packaged by the Strimzi project; from quay.io (no Docker Hub pull limit), and
+          # it runs with the random UID OpenShift assigns. We start Kafka with our own configuration, not Strimzi's.
+          image: quay.io/strimzi/kafka:0.45.0-kafka-3.9.0
+          command: [ /bin/bash, -c ]
+          args:
+            - |
+              # format the volume on the first start (KRaft needs a cluster id), then start the broker.
+              # Heap and logging are set here, not in env: the CLI tools run with "oc exec" keep their own defaults.
+              /opt/kafka/bin/kafka-storage.sh format --ignore-formatted \
+                  --cluster-id "$CLUSTER_ID" --config /config/server.properties &&
+              KAFKA_HEAP_OPTS="-Xms384m -Xmx384m" \
+              KAFKA_LOG4J_OPTS="-Dlog4j.configuration=file:/config/log4j.properties" \
+                  exec /opt/kafka/bin/kafka-server-start.sh /config/server.properties
+          env:
+            - name: CLUSTER_ID                   # 16 bytes, base64url encoded ("WebshopLabKafka!")
+              value: V2Vic2hvcExhYkthZmthIQ
+            - name: LOG_DIR                      # Kafka's own log files: somewhere writable for a random user
+              value: /tmp/kafka-logs
+          ports:
+            - containerPort: 9092
+          resources:
+            requests: { cpu: 200m, memory: 768Mi }
+            limits:   { cpu: "1",  memory: 1Gi }   # 384 MiB heap + the JVM + the CLI tools run with "oc exec"
+          readinessProbe:
+            tcpSocket: { port: 9092 }
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: 9092 }
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: data
+              mountPath: /var/lib/kafka/data
+      volumes:
+        - name: config
+          configMap: { name: kafka-config }
+        - name: data
+          persistentVolumeClaim:
+            claimName: kafka-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka
+  labels: { app.kubernetes.io/part-of: webshop }
+spec:
+  selector: { app: kafka }
+  ports:
+    - port: 9092
+      targetPort: 9092

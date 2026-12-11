@@ -273,7 +273,7 @@ Topology → right click `order-service` → **Add HorizontalPodAutoscaler**.
 2. Switch to **YAML view** and add the `behavior` section at the end of `spec` (same indentation as `metrics`). It
    slows the scaling down so that every step can be followed:
 
-```yaml
+   ```yaml
      behavior:
        scaleUp:
          stabilizationWindowSeconds: 0
@@ -287,7 +287,7 @@ Topology → right click `order-service` → **Add HorizontalPodAutoscaler**.
            - type: Pods
              value: 1
              periodSeconds: 30
-```
+   ```
 
 3. **Save**.
 
@@ -376,72 +376,6 @@ During the run press **orders per pod** on the order-service `/ui` page: every r
 
 ---
 
-## Troubleshooting
-
-The most common problems of this lab, with the message you see and the fix.
-
-### Import from Git: `dockerfilePath must be a relative path within your source location`
-
-The folder path was typed into **Dockerfile path** instead of **Context dir**. The two fields are separate:
-
-| Field | Where | Value |
-| --- | --- | --- |
-| **Context dir** | **Show advanced Git options**, under the Git Repo URL | `/cloud_lab/app/catalog-service` |
-| **Dockerfile path** | appears after selecting the **Dockerfile** strategy | `Dockerfile` (file name only, relative to Context dir) |
-
-The console re-detects the import strategy whenever the URL or the Context dir changes, and this can reset fields you
-already filled in. Fill in the form in this order: Git Repo URL → Context dir → wait until the box says
-**Dockerfile detected** (not *Builder Image detected*) → check Dockerfile path → the rest. Before **Create**, open the
-advanced Git options once more and check that Context dir is still set.
-
-### Build fails: `COPY requirements.txt .` … `no such file or directory`
-
-The Dockerfile was found, but the build ran from the **repository root**, so the Context dir was not saved. No need to
-re-import: **Builds** → **BuildConfigs** → the service → **YAML** tab, set
-
-```yaml
-  source:
-    type: Git
-    git:
-      uri: https://github.com/<you>/webshop-lab.git
-    contextDir: cloud_lab/app/catalog-service
-  strategy:
-    type: Docker
-    dockerStrategy:
-      dockerfilePath: Dockerfile
-```
-
-then **Save** and **Actions** → **Start build**.
-
-### Service log: `password authentication failed for user "webshop"`
-
-The service reaches the database (`DB_HOST` is right) but the Secret `webshop-db` is not attached. Without
-`DB_PASSWORD` the code falls back to its local default `webshop`, while the database was created with the password of
-the Secret. Fix: Deployment → **Environment** → **All values from existing ConfigMaps or Secrets (envFrom)** → add
-**webshop-db** → **Save**. Do it for all three services.
-
-If it still fails: the PostgreSQL image sets the password only when it initialises an **empty** volume. If the Secret
-was changed after the first start, change it back, or delete the `postgres` Deployment **and** the `postgres-data` PVC
-and import `00-postgres.yaml` again (all data is lost).
-
-### `504 Gateway Time-out` on a request
-
-The OpenShift router waits **30 seconds** for an answer. A request that computes longer, e.g. `/fraud-check` with
-`rounds=200000000` instead of `200000`, is cut off by the router (the Pod may keep computing). Keep the rounds at the
-lab value; one call should take well under a second.
-
-### The HPA does not add Pods
-
-* **Administrator** → **Workloads** → **HorizontalPodAutoscalers** is **empty**: the HPA was never created. A CPU peak
-  in the metrics does not scale anything by itself. Create it as in step 7.2, or import `openshift/40-order-service-hpa.yaml`.
-* The HPA shows `<unknown> / 60%`: order-service has **no CPU request**, so the utilisation cannot be computed.
-  Set the resource limits of step 2 (request 200m, limit 500m). Hint: if the CPU chart of the Pod goes above `0.5`,
-  the limit of 500m is not set.
-* Only one long request is running: the HPA scales out for **many concurrent** requests. One request runs on one thread
-  of one Pod and cannot be split. Use JMeter (step 7.4) with 20 users.
-
----
-
 ## Summary
 
 | Concept | Where you met it in the console |
@@ -455,6 +389,5 @@ lab value; one call should take well under a second.
 | rolling update without downtime | step 6, experiment C |
 | resource requests and limits | steps 2, 7 |
 | HorizontalPodAutoscaler | step 7 |
-| typical errors and their fixes | Troubleshooting |
 
 The same lab with `oc`: [lab2-openshift.md](lab2-openshift.md). Next: [Lab 3 (web console version)](lab3-gke-ui.md).
